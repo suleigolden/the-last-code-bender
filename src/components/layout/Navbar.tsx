@@ -21,7 +21,7 @@ export function Navbar() {
   const { user, isLoading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-white/5 bg-lp-bg/60 backdrop-blur-xl transition-colors">
       <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-14">
         <Link to="/" className="font-mono font-bold text-lg">
           The<span className="text-cyan-400">Last</span>CodeBender
@@ -34,10 +34,10 @@ export function Navbar() {
               key={href}
               to={href}
               className={cn(
-                'text-sm transition-colors',
+                "relative py-1 text-sm transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:bg-cyan-400 after:transition-transform after:duration-300",
                 location.pathname.startsWith(href)
-                  ? 'text-cyan-400 border-b border-cyan-400'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'text-cyan-400 after:scale-x-100'
+                  : 'text-lp-muted hover:text-lp-text after:scale-x-0 hover:after:scale-x-100',
               )}
             >
               {label}

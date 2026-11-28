@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -94,6 +95,13 @@ export default {
           variable: "hsl(var(--syntax-variable))",
           type: "hsl(var(--syntax-type))",
         },
+        lp: {
+          bg: "#080C10",
+          panel: "#10151B",
+          cyan: "#00D9F5",
+          text: "#F4F6F8",
+          muted: "#8B98A9",
+        },
         "file-tree-bg": "hsl(var(--file-tree-bg))",
         "file-tree-hover": "hsl(var(--file-tree-hover))",
         "folder-icon": "hsl(var(--folder-icon))",
@@ -139,5 +147,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;
