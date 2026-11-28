@@ -1,345 +1,113 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, Trophy } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { useEffect, useMemo, useState } from 'react';
+import { LayoutGrid, Network } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IDEStatusBar } from '@/components/ide/IDEStatusBar';
-import { BenderCard } from '@/components/hall/BenderCard';
-import { UnclaimedCard } from '@/components/hall/UnclaimedCard';
-import { DisciplineStats } from '@/components/hall/DisciplineStats';
-import { FounderCard } from '@/components/hall/FounderCard';
-import { useAllBenders, useBenderStats } from '@/hooks/useBenders';
-import { rowToBender } from '@/lib/bender-adapter';
-import {
-  getUnclaimedRankSlots,
-  HALL_DISCIPLINES,
-} from '@/lib/code-bender-names';
-import type { Bender } from '@/types/registry';
-import { IDEWindowControls } from '@/components/ide/IDEWindowControls';
+import { useAllBenders } from '@/hooks/useBenders';
+import { cn } from '@/lib/utils';
+import { GridView } from './GridView';
+import { NetworkView } from './network/NetworkView';
 
 const FOUNDER_HANDLE = 'TheLastCodeBender';
+const FOUNDER_DEFAULT_XP = 9999;
 
-const DISCIPLINES = ['All', ...HALL_DISCIPLINES] as const;
-const MIN_UNCLAIMED_PER_DISCIPLINE = 50;
-const PAGE_SIZE = 40;
+type ViewMode = 'network' | 'grid';
 
-type SortBy = 'tier' | 'xp' | 'recent' | 'wins';
-
-type HallGridItem =
-  | { kind: 'bender'; bender: Bender }
-  | { kind: 'unclaimed'; rankName: string; discipline: string };
-
-const TIER_ORDER: Record<string, number> = {
-  TheLastCodeBender: 0,
-  Master: 1,
-  Senior: 2,
-  Journeyman: 3,
-  Apprentice: 4,
-};
-
-const STAT_CARDS = [
-  { key: 'totalBenders', label: 'Total Benders' },
-  { key: 'skillsLive', label: 'Skills Live' },
-  { key: 'openToWork', label: 'Open to Work' },
-  { key: 'rankSlots', label: 'Rank Slots', value: 'Unlimited' },
-] as const;
-
-function sortBenders(benders: Bender[], sortBy: SortBy): Bender[] {
-  const sorted = [...benders];
-  if (sortBy === 'xp') {
-    sorted.sort((a, b) => b.xp - a.xp);
-  } else if (sortBy === 'recent') {
-    sorted.sort(
-      (a, b) => new Date(b.last_active).getTime() - new Date(a.last_active).getTime(),
-    );
-  } else if (sortBy === 'wins') {
-    sorted.sort((a, b) => b.challenge_wins - a.challenge_wins);
-  } else {
-    sorted.sort(
-      (a, b) =>
-        (TIER_ORDER[a.rank] ?? 99) - (TIER_ORDER[b.rank] ?? 99) || b.xp - a.xp,
-    );
-  }
-  return sorted;
-}
-
-function matchesSearch(text: string, query: string): boolean {
-  return text.toLowerCase().includes(query);
-}
+const MODES: { id: ViewMode; label: string; icon: typeof Network }[] = [
+  { id: 'network', label: 'Network View', icon: Network },
+  { id: 'grid', label: 'Grid View', icon: LayoutGrid },
+];
 
 export const HallOfFamePage = () => {
-  const [activeTab, setActiveTab] = useState('All');
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<SortBy>('tier');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [loadMoreInView, setLoadMoreInView] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
-  const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
-
-  const { data: rows, isLoading, error } = useAllBenders();
-  const { data: stats } = useBenderStats();
-
-  const registry = useMemo(() => (rows ?? []).map(rowToBender), [rows]);
-
-  const claimedHandles = useMemo(
-    () => new Set(registry.map(b => b.handle.toLowerCase())),
-    [registry],
-  );
-
-  const showFounder =
-    activeTab === 'All' &&
-    (!search.trim() || matchesSearch(FOUNDER_HANDLE, search.trim()));
-
-  const statValues: Record<string, number | string | undefined> = {
-    totalBenders: stats?.totalBenders,
-    skillsLive: stats?.skillsLive,
-    openToWork: stats?.openToWork,
-    rankSlots: 'Unlimited',
-  };
-
-  const disciplineBenders = useMemo(() => {
-    if (activeTab === 'All') return registry;
-    return registry.filter(b => b.discipline === activeTab);
-  }, [registry, activeTab]);
-
-  const gridItems = useMemo((): HallGridItem[] => {
-    const q = search.trim().toLowerCase();
-    const disciplines =
-      activeTab === 'All' ? [...HALL_DISCIPLINES] : [activeTab];
-
-    let claimed =
-      activeTab === 'All' ? registry : registry.filter(b => b.discipline === activeTab);
-
-    if (q) {
-      claimed = claimed.filter(
-        b =>
-          matchesSearch(b.handle, q) ||
-          matchesSearch(b.github, q) ||
-          matchesSearch(b.discipline, q),
-      );
-    }
-
-    const items: HallGridItem[] = sortBenders(claimed, sortBy).map(bender => ({
-      kind: 'bender',
-      bender,
-    }));
-
-    for (const discipline of disciplines) {
-      const unclaimed = getUnclaimedRankSlots(
-        discipline,
-        claimedHandles,
-        MIN_UNCLAIMED_PER_DISCIPLINE,
-      );
-      for (const slot of unclaimed) {
-        if (
-          q &&
-          !matchesSearch(slot.rankName, q) &&
-          !matchesSearch(slot.discipline, q)
-        ) {
-          continue;
-        }
-        items.push({
-          kind: 'unclaimed',
-          rankName: slot.rankName,
-          discipline: slot.discipline,
-        });
-      }
-    }
-
-    return items;
-  }, [registry, activeTab, search, sortBy, claimedHandles]);
+  const { data: rows, isLoading, error, refetch } = useAllBenders();
+  // The network needs room to be usable, so small screens start on the grid.
+  const [mode, setMode] = useState<ViewMode>(() => (window.matchMedia('(max-width: 767px)').matches ? 'grid' : 'network'));
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [activeTab, search, sortBy]);
+    document.title = 'Hall of Fame · TheLastCodeBender';
+  }, []);
 
-  const displayedItems = useMemo(
-    () => gridItems.slice(0, visibleCount),
-    [gridItems, visibleCount],
-  );
+  const stats = useMemo(() => {
+    if (!rows) return undefined;
+    return {
+      totalBenders: rows.length,
+      skillsLive: rows.filter((b) => b.skill_live).length,
+      openToWork: rows.filter((b) => b.open_to_work).length,
+    };
+  }, [rows]);
 
-  const hasMore = visibleCount < gridItems.length;
-  const remaining = Math.max(0, gridItems.length - visibleCount);
+  const founderXp = rows?.find((r) => r.handle === FOUNDER_HANDLE)?.xp ?? FOUNDER_DEFAULT_XP;
+  const retry = () => void refetch();
 
-  useEffect(() => {
-    const root = mainRef.current;
-    const target = loadMoreSentinelRef.current;
-    if (!root || !target || !hasMore) {
-      setLoadMoreInView(false);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      entries => {
-        const [entry] = entries;
-        setLoadMoreInView(Boolean(entry?.isIntersecting));
-      },
-      { root, rootMargin: '120px', threshold: 0 },
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasMore, visibleCount, gridItems.length, isLoading]);
+  const statCards: { label: string; value: number | string | undefined }[] = [
+    { label: 'Total Benders', value: stats?.totalBenders },
+    { label: 'Skills Live', value: stats?.skillsLive },
+    { label: 'Open to Work', value: stats?.openToWork },
+    { label: 'Rank Slots', value: 'Unlimited' },
+  ];
 
   return (
-    <div className="h-screen bg-background flex flex-col noise-overlay relative overflow-hidden">
-      <div className="fixed inset-0 ide-grid-bg pointer-events-none opacity-30" />
+    <div className="bg-lp-bg text-lp-text">
+      <header className="relative overflow-hidden border-b border-white/5 px-5 pb-8 pt-10 sm:px-8 sm:pt-12">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 bg-[radial-gradient(ellipse,rgb(0_217_245/0.08),transparent_65%)]" />
+        <div className="relative mx-auto max-w-7xl space-y-4">
+          <p className="font-mono text-sm tracking-wider text-lp-cyan">{'// THE DEVELOPER UNIVERSE'}</p>
+          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">The Hall of Fame</h1>
+          <div className="max-w-2xl space-y-2 text-base leading-relaxed text-lp-muted">
+            <p className="text-lp-text">Every profession. Every developer. One connected ecosystem.</p>
+            <p>Claim your rank, publish your coding skill, and build a legacy that developers around the world can use.</p>
+          </div>
 
-      <div className="flex flex-1 flex-col relative z-10 h-full overflow-hidden">
-        <div className="flex items-center bg-ide-tabbar border-b border-border px-2 shrink-0">
-          <div className="hidden lg:flex items-center gap-1.5 mr-4 pl-2">
-            <IDEWindowControls url="/" />
-          </div>
-          <div className="flex items-center gap-2 px-4 py-2.5 bg-background border-r border-l border-border text-syntax-function text-sm font-mono">
-            <Trophy className="w-4 h-4 shrink-0" />
-            <span>HALL_OF_FAME.ts</span>
-          </div>
+          <dl className="grid max-w-3xl grid-cols-2 gap-x-8 gap-y-4 pt-2 sm:grid-cols-4">
+            {statCards.map(({ label, value }) => (
+              <div key={label}>
+                <dd className="font-mono text-2xl font-bold tabular-nums">
+                  {value === undefined ? (
+                    error ? '—' : <Skeleton className="h-7 w-14 bg-white/10" />
+                  ) : typeof value === 'number' ? (
+                    value.toLocaleString()
+                  ) : (
+                    value
+                  )}
+                </dd>
+                <dt className="mt-1 text-xs text-lp-muted">{label}</dt>
+              </div>
+            ))}
+          </dl>
         </div>
+      </header>
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto space-y-6">
-            <div>
-              <h1 className="text-2xl font-mono font-bold text-foreground">
-                <span className="text-syntax-keyword">const</span>{' '}
-                <span className="text-syntax-function">hallOfFame</span>{' '}
-                <span className="text-muted-foreground">=</span>{' '}
-                <span className="text-syntax-string">
-                  &quot;Unlimited ranks · every discipline · one developer each · forever&quot;
-                </span>
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1 font-mono">
-                Claim your rank. Build your legacy.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {STAT_CARDS.map(({ key, label, ...rest }) => (
-                <Card key={key} className="bg-ide-sidebar border-border">
-                  <CardContent className="p-4">
-                    <p className="font-mono text-xs text-muted-foreground mb-1">{label}</p>
-                    {'value' in rest ? (
-                      <p className="font-mono text-2xl font-bold text-foreground">{rest.value}</p>
-                    ) : statValues[key] === undefined ? (
-                      <Skeleton className="h-7 w-16" />
-                    ) : (
-                      <p className="font-mono text-2xl font-bold text-foreground">
-                        {typeof statValues[key] === 'number'
-                          ? statValues[key]!.toLocaleString()
-                          : statValues[key]}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
+      <section className="px-5 py-6 sm:px-8">
+        <div className="mx-auto max-w-7xl space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="hidden font-mono text-xs text-lp-muted sm:block">
+              {mode === 'network' ? '// click a profession to expand · click the founder to reset' : '// every rank, as a list'}
+            </p>
+            <div role="tablist" aria-label="View mode" className="ml-auto inline-flex rounded-lg border border-white/10 bg-lp-panel p-1">
+              {MODES.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  role="tab"
+                  type="button"
+                  aria-selected={mode === id}
+                  onClick={() => setMode(id)}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-md px-3 py-1.5 font-mono text-xs transition-colors',
+                    mode === id ? 'bg-lp-cyan/15 text-lp-cyan' : 'text-lp-muted hover:text-lp-text',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
               ))}
             </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 flex-wrap">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 min-w-0">
-                  <TabsList className="font-mono flex-wrap h-auto gap-1">
-                    {DISCIPLINES.map(d => (
-                      <TabsTrigger key={d} value={d} className="text-xs">
-                        {d}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-                <Select value={sortBy} onValueChange={v => setSortBy(v as SortBy)}>
-                  <SelectTrigger className="w-36 font-mono text-xs shrink-0">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="font-mono text-xs">
-                    <SelectItem value="tier">Sort: Tier</SelectItem>
-                    <SelectItem value="xp">Sort: XP</SelectItem>
-                    <SelectItem value="recent">Sort: Recent</SelectItem>
-                    <SelectItem value="wins">Sort: Wins</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search ranks or benders..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9 font-mono text-sm"
-                />
-              </div>
-            </div>
-
-            {activeTab !== 'All' && !isLoading && (
-              <DisciplineStats discipline={activeTab} benders={disciplineBenders} />
-            )}
-
-            {error && (
-              <p className="font-mono text-sm text-red-500">
-                // Error loading benders: {error.message}
-              </p>
-            )}
-
-            {isLoading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-                {Array.from({ length: 24 }).map((_, i) => (
-                  <Skeleton key={i} className="h-[152px]" />
-                ))}
-              </div>
-            ) : gridItems.length === 0 ? (
-              <p className="font-mono text-sm text-muted-foreground">
-                // No ranks match your search.
-              </p>
-            ) : (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-fr">
-                  {showFounder && (
-                    <div className="h-full">
-                      <FounderCard />
-                    </div>
-                  )}
-                  {displayedItems.map(item =>
-                    item.kind === 'bender' ? (
-                      <div key={`bender-${item.bender.handle}`} className="h-full">
-                        <BenderCard bender={item.bender} isPublished={item.bender.isPublished} />
-                      </div>
-                    ) : (
-                      <div key={`unclaimed-${item.discipline}-${item.rankName}`} className="h-full">
-                        <UnclaimedCard rankName={item.rankName} discipline={item.discipline} />
-                      </div>
-                    ),
-                  )}
-                </div>
-
-                {hasMore && (
-                  <>
-                    <div
-                      ref={loadMoreSentinelRef}
-                      className="h-px w-full shrink-0"
-                      aria-hidden
-                    />
-                    {loadMoreInView && (
-                      <div className="flex flex-col items-center gap-2 pb-4">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="font-mono text-sm"
-                          onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                        >
-                          Load more ({Math.min(PAGE_SIZE, remaining)} more
-                          {remaining > PAGE_SIZE ? ` · ${remaining} left` : ''})
-                        </Button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
           </div>
-        </main>
 
-        <IDEStatusBar activeFile="story" />
-      </div>
+          {mode === 'network' ? (
+            <NetworkView rows={rows} isLoading={isLoading} error={error} onRetry={retry} founderXp={founderXp} />
+          ) : (
+            <GridView rows={rows} isLoading={isLoading} error={error} onRetry={retry} />
+          )}
+        </div>
+      </section>
     </div>
   );
 };

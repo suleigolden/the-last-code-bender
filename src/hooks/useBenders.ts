@@ -89,6 +89,12 @@ export function useRegisterBender() {
     mutationFn: (input: RegisterBenderInput) =>
       api.post<BenderRow>('/api/benders', input),
     onSuccess: (data) => {
+      // Lets the Hall of Fame network play its claim animation on the next visit.
+      try {
+        sessionStorage.setItem('hof:justClaimed', data.handle);
+      } catch {
+        // storage unavailable — the animation is purely cosmetic
+      }
       queryClient.invalidateQueries({ queryKey: benderKeys.all });
       queryClient.invalidateQueries({ queryKey: benderKeys.byDiscipline(data.discipline) });
       queryClient.invalidateQueries({ queryKey: benderKeys.hasClaimed(data.github_login) });
