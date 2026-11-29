@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LayoutGrid, Network } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAllBenders } from '@/hooks/useBenders';
@@ -20,10 +20,6 @@ export const HallOfFamePage = () => {
   const { data: rows, isLoading, error, refetch } = useAllBenders();
   // The network needs room to be usable, so small screens start on the grid.
   const [mode, setMode] = useState<ViewMode>(() => (window.matchMedia('(max-width: 767px)').matches ? 'grid' : 'network'));
-
-  useEffect(() => {
-    document.title = 'Hall of Fame · TheLastCodeBender';
-  }, []);
 
   const stats = useMemo(() => {
     if (!rows) return undefined;

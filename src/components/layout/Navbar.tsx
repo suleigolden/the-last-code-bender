@@ -10,7 +10,7 @@ const NAV_LINKS = [
   { label: 'Hall of Fame', href: '/hall-of-fame' },
   { label: 'Recruit', href: '/recruit' },
   // { label: 'Challenges', href: '/challenges' }, coming soon
-  { label: 'Stack Radar', href: '/stack-radar' },
+  // { label: 'Stack Radar', href: '/stack-radar' },
   // { label: 'Compat', href: '/compat' }, coming soon
   { label: 'Docs', href: '/docs' },
 ];
