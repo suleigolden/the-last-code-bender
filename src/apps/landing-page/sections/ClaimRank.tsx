@@ -1,10 +1,20 @@
-import { useRef, type MouseEvent } from 'react';
+import { Suspense, lazy, useRef, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, Code2, Layers, Server, ShieldCheck, TestTube2, Workflow, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Bot, Code2, Layers, Server, ShieldCheck, TestTube2, Workflow, type LucideIcon } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
+import { useAllBenders } from '@/hooks/useBenders';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useLandingStats } from '../hooks';
 import { DISCIPLINES } from '../universe/tech';
+
+const NetworkView = lazy(() =>
+  import('@/apps/hall-of-fame/network/NetworkView').then((m) => ({ default: m.NetworkView })),
+);
+
+const FOUNDER_HANDLE = 'TheLastCodeBender';
+const FOUNDER_DEFAULT_XP = 9999;
 
 const META: Record<string, { icon: LucideIcon; blurb: string }> = {
   Frontend: { icon: Code2, blurb: 'Interfaces, design systems and the web platform.' },
@@ -50,7 +60,10 @@ function DisciplineCard({ name, count }: { name: string; count: number | undefin
 
 export function ClaimRank() {
   const { benders } = useLandingStats();
+  const { data: rows, isLoading, error, refetch } = useAllBenders();
+  const isMobile = useIsMobile();
   const countFor = (d: string) => benders?.filter((b) => b.discipline === d).length;
+  const founderXp = rows?.find((b) => b.handle === FOUNDER_HANDLE)?.xp ?? FOUNDER_DEFAULT_XP;
 
   return (
     <section className="border-t border-white/5 px-5 py-20 sm:px-8 sm:py-28">
@@ -62,13 +75,33 @@ export function ClaimRank() {
             description="Ranks are unlimited across every discipline. Choose an open slot, register from the dashboard, and your rank is yours forever."
           />
         </Reveal>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DISCIPLINES.map((d, i) => (
-            <Reveal key={d} delay={i * 60}>
-              <DisciplineCard name={d} count={countFor(d)} />
-            </Reveal>
-          ))}
-        </div>
+
+        {isMobile ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {DISCIPLINES.map((d, i) => (
+              <Reveal key={d} delay={i * 60}>
+                <DisciplineCard name={d} count={countFor(d)} />
+              </Reveal>
+            ))}
+          </div>
+        ) : (
+          <Suspense fallback={<Skeleton className="h-[min(78vh,780px)] min-h-[520px] w-full rounded-xl bg-white/5" />}>
+            <NetworkView
+              rows={rows}
+              isLoading={isLoading}
+              error={error}
+              onRetry={() => void refetch()}
+              founderXp={founderXp}
+            />
+          </Suspense>
+        )}
+
+        <Link
+          to="/hall-of-fame"
+          className="inline-flex items-center gap-2 font-mono text-sm text-lp-cyan transition hover:gap-3"
+        >
+          Open the full Hall of Fame <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
     </section>
   );

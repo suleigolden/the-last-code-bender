@@ -8,9 +8,9 @@ export function HomePage() {
   return (
     <div className="flex flex-col overflow-x-hidden bg-lp-bg text-lp-text">
       <Hero />
+      <InstallTerminal />
       <ClaimRank />
       <SkillPipeline />
-      <InstallTerminal />
       <FinalCta />
     </div>
   );

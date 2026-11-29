@@ -2,7 +2,7 @@ import { Suspense, lazy, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Trophy } from 'lucide-react';
 import type { BenderRow } from '@/types/database';
-import { useCountUp } from '../components/useCountUp';
+// import { useCountUp } from '../components/useCountUp';
 import { useClaimHref, useLandingStats } from '../hooks';
 
 const DeveloperUniverse = lazy(() => import('../universe/DeveloperUniverse'));
@@ -10,27 +10,27 @@ const NO_BENDERS: BenderRow[] = [];
 
 const delay = (ms: number) => ({ '--lp-delay': `${ms}ms` }) as CSSProperties;
 
-function Stat({ value, label, loading }: { value: number | undefined; label: string; loading: boolean }) {
-  const shown = useCountUp(value);
-  return (
-    <div>
-      <p className="font-mono text-2xl font-bold tabular-nums text-lp-text">
-        {shown !== undefined ? (
-          shown.toLocaleString()
-        ) : loading ? (
-          <span className="inline-block h-6 w-10 animate-pulse rounded bg-white/10" />
-        ) : (
-          '—'
-        )}
-      </p>
-      <p className="mt-1 text-xs leading-snug text-lp-muted">{label}</p>
-    </div>
-  );
-}
+// function Stat({ value, label, loading }: { value: number | undefined; label: string; loading: boolean }) {
+//   const shown = useCountUp(value);
+//   return (
+//     <div>
+//       <p className="font-mono text-2xl font-bold tabular-nums text-lp-text">
+//         {shown !== undefined ? (
+//           shown.toLocaleString()
+//         ) : loading ? (
+//           <span className="inline-block h-6 w-10 animate-pulse rounded bg-white/10" />
+//         ) : (
+//           '—'
+//         )}
+//       </p>
+//       <p className="mt-1 text-xs leading-snug text-lp-muted">{label}</p>
+//     </div>
+//   );
+// }
 
 export function Hero() {
   const claimHref = useClaimHref();
-  const { benders, stats, isLoading } = useLandingStats();
+  const { benders } = useLandingStats();
 
   return (
     <section className="relative overflow-hidden">
@@ -83,12 +83,12 @@ export function Hero() {
             </Link>
           </div>
 
-          <div className="lp-fade-up mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4" style={delay(460)}>
+          {/* <div className="lp-fade-up mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4" style={delay(460)}>
             <Stat value={stats?.developers} label="Registered Developers" loading={isLoading} />
             <Stat value={stats?.skills} label="Published Skills" loading={isLoading} />
             <Stat value={stats?.disciplines} label="Developer Disciplines" loading={isLoading} />
             <Stat value={stats?.installs} label="Skill Installations" loading={isLoading} />
-          </div>
+          </div> */}
         </div>
 
         {/* Room for the universe on stacked (tablet / mobile) layouts */}
