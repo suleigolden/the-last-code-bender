@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { HALL_CARD_CLASS, HALL_CARD_CONTENT_CLASS } from './hall-card-styles';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { saveClaimIntent } from '@/lib/claim-intent';
 
 interface UnclaimedCardProps {
   rankName: string;
@@ -10,9 +12,11 @@ interface UnclaimedCardProps {
 
 export const UnclaimedCard = ({ rankName, discipline }: UnclaimedCardProps) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const handleClaim = () => {
-    navigate('/login', { state: { from: '/dashboard', claimDiscipline: discipline } });
+    saveClaimIntent({ discipline, rankName });
+    navigate(user ? '/dashboard' : '/login', { state: { from: '/dashboard' } });
   };
 
   return (

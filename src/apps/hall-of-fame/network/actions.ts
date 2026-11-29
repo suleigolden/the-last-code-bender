@@ -7,7 +7,7 @@ export interface NodeActions {
   toggleProfession: (discipline: string) => void;
   showMore: (discipline: string) => void;
   resetToRoot: () => void;
-  claim: (discipline: string) => void;
+  claim: (discipline: string, rankName: string) => void;
   openProfile: (row: BenderRow) => void;
   copyInstall: (handle: string) => void;
   expanded: string | null;

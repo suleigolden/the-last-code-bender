@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Trophy } from 'lucide-react';
 import type { BenderRow } from '@/types/database';
 // import { useCountUp } from '../components/useCountUp';
-import { useClaimHref, useLandingStats } from '../hooks';
+import { ClaimRankButton } from '@/components/claim/ClaimRankButton';
+import { useLandingStats } from '../hooks';
 
 const DeveloperUniverse = lazy(() => import('../universe/DeveloperUniverse'));
 const NO_BENDERS: BenderRow[] = [];
@@ -29,7 +30,6 @@ const delay = (ms: number) => ({ '--lp-delay': `${ms}ms` }) as CSSProperties;
 // }
 
 export function Hero() {
-  const claimHref = useClaimHref();
   const { benders } = useLandingStats();
 
   return (
@@ -67,13 +67,12 @@ export function Hero() {
           </p>
 
           <div className="lp-fade-up mt-8 flex flex-col gap-3 sm:flex-row" style={delay(340)}>
-            <Link
-              to={claimHref}
+            <ClaimRankButton
               className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-md bg-lp-cyan px-6 py-3 text-sm font-semibold text-lp-bg transition hover:bg-lp-cyan/85 hover:shadow-[0_0_28px_rgb(0_217_245/0.35)]"
             >
               Claim Your Rank
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </ClaimRankButton>
             <Link
               to="/hall-of-fame"
               className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-lp-panel/80 px-6 py-3 text-sm font-medium text-lp-text transition hover:border-lp-cyan/40 hover:bg-lp-panel"

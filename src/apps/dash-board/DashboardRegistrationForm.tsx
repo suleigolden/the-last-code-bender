@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { clearClaimIntent, rankPrefix, readClaimIntent } from '@/lib/claim-intent';
 import type { BenderRow } from '@/types/database';
 import {
   REGISTRATION_DISCIPLINE_SUFFIX,
@@ -105,6 +106,14 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
     formState: { errors, isSubmitting },
   } = useForm<RegistrationForm>({
     resolver: zodResolver(registrationSchema),
+    // A rank picked before sign-in (landing page or Hall of Fame) pre-fills the form
+    defaultValues: (() => {
+      const intent = readClaimIntent();
+      const known = intent && DISCIPLINES.includes(intent.discipline as BenderRow['discipline']);
+      return known
+        ? { discipline: intent.discipline as BenderRow['discipline'], handleBase: rankPrefix(intent) }
+        : {};
+    })(),
   });
 
   const handleBase = watch('handleBase') ?? '';
@@ -141,6 +150,7 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
         avatar_url: avatarUrl,
       });
 
+      clearClaimIntent();
       toast.success(`Welcome, ${bender.handle}! Your rank has been claimed.`);
       navigate(`/benders/${bender.discipline.toLowerCase()}/${bender.handle}`);
     } catch (err) {

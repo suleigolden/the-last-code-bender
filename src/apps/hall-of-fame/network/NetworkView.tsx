@@ -5,6 +5,8 @@ import { Maximize, Minimize, RotateCcw, ScanSearch, ZoomIn, ZoomOut } from 'luci
 import type { BenderRow } from '@/types/database';
 import { buildSkillInstallCommand } from '@/lib/skill-install';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { saveClaimIntent } from '@/lib/claim-intent';
 import { NodeActionsContext, type NodeActions } from './actions';
 import { NetworkNode } from './nodes';
 import { NetworkToolbar } from './NetworkToolbar';
@@ -38,6 +40,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: NetworkViewProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -240,14 +243,17 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
       toggleProfession,
       showMore,
       resetToRoot,
-      claim: (discipline) => navigate('/login', { state: { from: '/dashboard', claimDiscipline: discipline } }),
+      claim: (discipline, rankName) => {
+        saveClaimIntent({ discipline, rankName });
+        navigate(user ? '/dashboard' : '/login', { state: { from: '/dashboard' } });
+      },
       openProfile: (row) => navigate(`/benders/${row.discipline.toLowerCase()}/${row.handle}`),
       copyInstall,
       expanded,
       founderXp,
       coarse,
     }),
-    [hover, toggleProfession, showMore, resetToRoot, navigate, copyInstall, expanded, founderXp, coarse],
+    [hover, toggleProfession, showMore, resetToRoot, navigate, user, copyInstall, expanded, founderXp, coarse],
   );
 
   // Expanding should bring the branch into view.
