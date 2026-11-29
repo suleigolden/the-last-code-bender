@@ -228,7 +228,7 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
   const copyInstall = useCallback(async (handle: string) => {
     try {
       await navigator.clipboard.writeText(buildSkillInstallCommand(handle));
-      toast.success(`Install command for ${handle} copied`, { description: `Then run /${handle} in Claude Code.` });
+      toast.success(`Install command for ${handle} copied`, { description: `Paste it in your terminal. It asks before installing and lets you pick skills.` });
     } catch {
       toast.error('Could not copy to the clipboard');
     }

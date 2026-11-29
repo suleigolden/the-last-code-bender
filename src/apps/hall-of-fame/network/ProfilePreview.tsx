@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Check, Terminal } from 'lucide-react';
+import { Check, Package, Terminal } from 'lucide-react';
+import { useSkillBundle } from '@/hooks/useSkillBundle';
 import type { BenderRow } from '@/types/database';
 
 interface ProfilePreviewProps {
@@ -11,6 +12,9 @@ interface ProfilePreviewProps {
 }
 
 export function ProfilePreview({ row, style, onCopy, onEnter, onLeave }: ProfilePreviewProps) {
+  const bundle = useSkillBundle(row.handle);
+  const bundleCount = bundle.data?.skills.length ?? 0;
+
   return (
     <div
       role="dialog"
@@ -43,6 +47,11 @@ export function ProfilePreview({ row, style, onCopy, onEnter, onLeave }: Profile
       {row.open_to_work && (
         <p className="mt-3 flex items-center gap-1.5 font-mono text-xs text-emerald-300">
           <Check className="h-3 w-3" /> Open to work
+        </p>
+      )}
+      {bundleCount > 0 && (
+        <p className="mt-3 flex items-center gap-1.5 font-mono text-xs text-lp-muted">
+          <Package className="h-3 w-3 text-lp-cyan" /> {bundleCount} more skills in their repos
         </p>
       )}
       <div className="mt-4 flex gap-2">

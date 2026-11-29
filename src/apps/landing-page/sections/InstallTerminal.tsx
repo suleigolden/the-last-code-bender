@@ -17,7 +17,7 @@ interface Line {
 function buildLines(handle: string): Line[] {
   return [
     { kind: 'cmd', text: buildSkillInstallCommand(handle) },
-    { kind: 'out', text: `✓ Saved to ~/.claude/skills/${handle}/SKILL.md` },
+    { kind: 'out', text: `✓ Installed ${handle} — repo skills are listed for you to pick from.` },
     { kind: 'cmd', text: 'claude' },
     { kind: 'prompt', text: `/${handle}` },
     { kind: 'out', text: `✓ Skill loaded — Claude now codes the way ${handle} does.` },

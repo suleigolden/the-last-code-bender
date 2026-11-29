@@ -1,11 +1,15 @@
-import { Body, Controller, Get, NotFoundException, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SkillsService } from './skills.service';
-import type { Response } from 'express';
+import { SkillBundleService } from './skill-bundle.service';
+import type { Request, Response } from 'express';
 
 @Controller('skills')
 export class SkillsController {
-  constructor(private skillsService: SkillsService) {}
+  constructor(
+    private skillsService: SkillsService,
+    private bundleService: SkillBundleService,
+  ) {}
 
   @Post('generate')
   @UseGuards(JwtAuthGuard)
@@ -41,6 +45,29 @@ export class SkillsController {
     @Body() body: { skill_live: boolean },
   ) {
     return this.skillsService.updateSkillLive(handle, body.skill_live);
+  }
+
+  @Get(':handle/bundle')
+  getBundle(@Param('handle') handle: string, @Query('refresh') refresh?: string) {
+    return this.bundleService.getBundle(handle, refresh === '1');
+  }
+
+  @Get([':handle/install.sh', ':handle/bundle.sh'])
+  async installScript(
+    @Param('handle') handle: string,
+    @Query('repo') repo: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const [bundle, personaLive] = await Promise.all([
+      this.bundleService.getBundle(handle),
+      this.bundleService.isPersonaLive(handle),
+    ]);
+    const proto = (req.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0] ?? req.protocol;
+    const apiBase = `${proto}://${req.get('host')}`;
+    res.setHeader('Content-Type', 'text/x-shellscript; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.send(this.bundleService.renderScript(bundle, { apiBase, personaLive, repoFilter: repo }));
   }
 
   @Get(':handle')
