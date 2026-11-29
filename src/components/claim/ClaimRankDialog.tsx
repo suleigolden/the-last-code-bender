@@ -108,7 +108,7 @@ export function ClaimRankDialog({ open, onOpenChange, initialDiscipline }: Claim
             value={name}
             onChange={(e) => setName(e.target.value.replace(/\s+/g, ''))}
             onKeyDown={(e) => e.key === 'Enter' && proceed()}
-            placeholder="golden"
+            placeholder="Type your unique name"
             maxLength={MAX_NAME_LENGTH + HANDLE_SUFFIX.length}
             autoComplete="off"
             autoCapitalize="off"
@@ -128,7 +128,7 @@ export function ClaimRankDialog({ open, onOpenChange, initialDiscipline }: Claim
           <div className="rounded-md border border-white/10 bg-lp-bg/60 px-3 py-2.5">
             <p className="font-mono text-[11px] uppercase tracking-wide text-lp-muted">Your CodeBender name</p>
             <p className="mt-0.5 break-all font-mono text-lg text-lp-cyan">
-              {fullName || <span className="text-lp-muted/60">{`Golden${HANDLE_SUFFIX}`}</span>}
+              {fullName || <span className="text-lp-muted/60">{`UniqueName${HANDLE_SUFFIX}`}</span>}
             </p>
           </div>
 
