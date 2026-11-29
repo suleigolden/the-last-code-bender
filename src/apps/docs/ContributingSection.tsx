@@ -73,7 +73,7 @@ export function ContributingSection() {
             <span className="text-foreground">Dashboard → Skill live toggle</span> to publish it.
             Others can then install it with:
           </p>
-          <CodeBlock>{'curl -fsSL "$SKILL_URL?handle=YourHandle" \\\n  --create-dirs -o ~/.claude/skills/YourHandle/SKILL.md\n\n# then invoke with\n/YourHandle'}</CodeBlock>
+          <CodeBlock>{'curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/YourHandle/install.sh" | bash\n\n# then invoke with\n/YourHandle'}</CodeBlock>
         </Step>
 
         <Step n={7} title="Add your demo / project showcase (optional)">

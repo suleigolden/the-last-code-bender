@@ -1,3 +1,4 @@
+import { buildSkillInstallCommand } from '@/lib/skill-install';
 import { useState } from 'react';
 // import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
@@ -71,11 +72,10 @@ export const SkillCard = ({ handle, skillLive, cachedSkill }: SkillCardProps) =>
 
   const sections = cachedSkill ? parseSections(cachedSkill) : [];
 
-  const serveSkillUrl = `https://the-last-code-bender-api.onrender.com/api/skills/${handle}`;
-  const curlCommand = `curl -fsSL "${serveSkillUrl}" \\\n  --create-dirs -o ~/.claude/skills/${handle}/SKILL.md`;
+  const curlCommand = buildSkillInstallCommand(handle);
 
   // const handleDownload = async () => {
-  //   const res = await fetch(serveSkillUrl);
+  //   const res = await fetch(`https://the-last-code-bender-api.onrender.com/api/skills/${handle}`);
   //   const text = await res.text();
   //   const blob = new Blob([text], { type: 'text/plain' });
   //   const a = document.createElement('a');
@@ -132,6 +132,9 @@ export const SkillCard = ({ handle, skillLive, cachedSkill }: SkillCardProps) =>
                     <p className="font-mono text-[12px] uppercase tracking-wider text-syntax-function">
                       Step 1 — run in your terminal
                     </p>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      Confirms the install, lists the skills in their GitHub repos, and lets you install all, some, or none.
+                    </p>
                     <div className="relative">
                       <pre className="bg-background rounded px-3 py-2 font-mono text-xs text-foreground/80 overflow-x-auto whitespace-pre-wrap break-all">
                         {curlCommand}
@@ -152,7 +155,7 @@ export const SkillCard = ({ handle, skillLive, cachedSkill }: SkillCardProps) =>
                       Step 2 — invoke
                     </p>
                     <p className="font-mono text-xs text-foreground/80">
-                      Then use <code className="text-primary">/{handle}</code> in any Claude Code session.
+                      Restart Claude Code, then use <code className="text-primary">/{handle}</code> in any Claude Code session.
                     </p>
                   </div>
                   {/* disabled for now, user should use curl command to install the skill */}

@@ -103,13 +103,13 @@ export function SkillSection() {
             <Cm>// Install any live skill into your Claude Code CLI:</Cm>
           </p>
           <Step n={1} title="Run in your terminal">
-          <CodeBlock>{'curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/{YourHandle}" \\\n  --create-dirs -o ~/.claude/skills/{YourHandle}/SKILL.md'}</CodeBlock>
+          <CodeBlock>{'curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/{YourHandle}/install.sh" | bash'}</CodeBlock>
           <p className="mt-2 text-muted-foreground text-xs">
 
               <h1>Example:</h1>
-              <CodeBlock>{'curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/TheLastCodeBender" \\\n  --create-dirs -o ~/.claude/skills/TheLastCodeBender/SKILL.md'}</CodeBlock>
+              <CodeBlock>{'curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/TheLastCodeBender/install.sh" | bash'}</CodeBlock>
               <p className="mt-2 text-muted-foreground text-xs">
-                This will download the SKILL.md file to your ~/.claude/skills/TheLastCodeBender/ directory.
+                The installer asks "Do you want to install TheLastCodeBender? [Y/N]", then lists the Claude Code skills found in their GitHub repos so you can install all of them, pick some (e.g. 1 3 5-7), or none. Everything lands in ~/.claude/skills/. Restart Claude Code afterwards.
               </p>
               <p className="mt-2 text-muted-foreground text-xs">
                 You can then invoke the skill in your Claude Code session with:

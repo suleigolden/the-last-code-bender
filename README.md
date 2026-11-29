@@ -88,16 +88,34 @@ When your skill is live, **`skill_live`** is true on your profile (e.g. **Skill 
 
 ### Installing a CodeBender skill in your own project
 
-Any live skill can be installed into your Claude Code CLI in two steps.
+Any CodeBender can be installed into your Claude Code CLI in two steps.
 
-**Step 1 — Install the skill** (run in your terminal):
+**Step 1 — Run the installer** (in your terminal):
 
 ```bash
-curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/TheLastCodeBender" \
-  --create-dirs -o ~/.claude/skills/TheLastCodeBender/SKILL.md
+curl -fsSL "https://the-last-code-bender-api.onrender.com/api/skills/TheLastCodeBender/install.sh" | bash
 ```
 
-Replace `TheLastCodeBender` with any handle that has a live skill. The curl command is also available on every CodeBender's profile page under **// install this skill**.
+Replace `TheLastCodeBender` with any handle. The same command is on every CodeBender's profile page under **// install this skill**. The installer is interactive:
+
+1. It asks `Do you want to install <handle>? [Y/N]` and installs their profile skill to `~/.claude/skills/<handle>/`.
+2. It scans the developer's public GitHub repos for Claude Code skills (`SKILL.md` files) and lists them, one line each:
+   ```
+     1. demo-video        Create short product demo videos from a script
+     2. book-a-meeting    Draft and schedule meeting invites
+   ```
+3. It asks whether to install **[a]ll**, **[s]elect** some (e.g. `1 3 5-7`), or **[n]one**.
+
+Notes:
+- Every repo file is downloaded from GitHub pinned to a commit SHA. Skills contain instructions and scripts written by their authors, so only install ones you trust.
+- Existing skill folders are skipped. Set `FORCE=1` to overwrite.
+- Set `YES=1` to install everything without prompts, e.g. `curl -fsSL "…/install.sh" | YES=1 bash`.
+- Set `CLAUDE_SKILLS_DIR` to install somewhere other than `~/.claude/skills`.
+- Restart Claude Code afterwards so the new skills load.
+- Developers who have not published a profile skill still work: only their repo skills are offered.
+- Limits per developer: 60 repos, 150 skills, 40 files / 5 MB per skill. Results are cached for an hour.
+
+The old one-file install (`curl … /api/skills/<handle> --create-dirs -o ~/.claude/skills/<handle>/SKILL.md`) still works if you only want the profile skill.
 
 **Step 2 — Call the CodeBender** in a Claude Code session:
 
