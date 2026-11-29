@@ -8,6 +8,8 @@ import { NetworkView } from './network/NetworkView';
 
 const FOUNDER_HANDLE = 'TheLastCodeBender';
 const FOUNDER_DEFAULT_XP = 9999;
+// The stats row is hidden until the community is big enough for the numbers to look good.
+const MIN_BENDERS_FOR_STATS = 50;
 
 type ViewMode = 'network' | 'grid';
 
@@ -52,6 +54,7 @@ export const HallOfFamePage = () => {
             <p>Claim your rank, publish your coding skill, and build a legacy that developers around the world can use.</p>
           </div>
 
+          {(stats?.totalBenders ?? 0) >= MIN_BENDERS_FOR_STATS && (
           <dl className="grid max-w-3xl grid-cols-2 gap-x-8 gap-y-4 pt-2 sm:grid-cols-4">
             {statCards.map(({ label, value }) => (
               <div key={label}>
@@ -68,6 +71,7 @@ export const HallOfFamePage = () => {
               </div>
             ))}
           </dl>
+          )}
         </div>
       </header>
 
