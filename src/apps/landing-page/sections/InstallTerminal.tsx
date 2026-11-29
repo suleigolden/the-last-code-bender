@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, RotateCcw } from 'lucide-react';
+import { Check, Copy, Package, RotateCcw } from 'lucide-react';
 import { buildSkillInstallCommand } from '@/lib/skill-install';
 import { cn } from '@/lib/utils';
 import { Reveal } from '../components/Reveal';
@@ -102,7 +102,7 @@ export function InstallTerminal() {
           <SectionHeading
             eyebrow="install-a-skill"
             title="Install a developer's coding skill"
-            description="One command drops a developer's SKILL.md into Claude Code. Invoke their handle and the session follows their style."
+            description="One command installs a developer into Claude Code. Call their handle and Claude codes the way they do."
           />
           <div className="mt-6 flex flex-wrap gap-2">
             {handles.map((h) => (
@@ -121,6 +121,13 @@ export function InstallTerminal() {
               </button>
             ))}
           </div>
+          <p className="mt-6 flex max-w-md items-start gap-2.5 text-sm leading-relaxed text-lp-muted">
+            <Package className="mt-0.5 h-4 w-4 shrink-0 text-lp-cyan" />
+            <span>
+              <span className="font-semibold text-lp-text">One install. All their skills.</span> Every Claude skill in
+              a developer&apos;s public GitHub repos comes along. Add them all at once, or pick the ones you want.
+            </span>
+          </p>
         </Reveal>
 
         <Reveal delay={120}>

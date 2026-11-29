@@ -133,7 +133,7 @@ export const SkillCard = ({ handle, skillLive, cachedSkill }: SkillCardProps) =>
                       Step 1 — run in your terminal
                     </p>
                     <p className="font-mono text-xs text-muted-foreground">
-                      Confirms the install, lists the skills in their GitHub repos, and lets you install all, some, or none.
+                      Installs this CodeBender, then shows the skills from their public GitHub repos. Add them all at once, pick a few, or skip.
                     </p>
                     <div className="relative">
                       <pre className="bg-background rounded px-3 py-2 font-mono text-xs text-foreground/80 overflow-x-auto whitespace-pre-wrap break-all">
