@@ -128,7 +128,7 @@ function UnclaimedNode({ node }: { node: NetNode }) {
   return (
     <button
       type="button"
-      onClick={() => node.discipline && a.claim(node.discipline, node.label)}
+      onClick={() => node.discipline && a.claim(node.discipline)}
       onPointerEnter={() => a.hover(node.id)}
       onPointerLeave={() => a.hover(null)}
       onFocus={() => a.hover(node.id)}

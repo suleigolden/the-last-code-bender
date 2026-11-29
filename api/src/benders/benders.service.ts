@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AwardXpService } from '../common/award-xp.service';
 
@@ -35,8 +35,9 @@ export class BendersService {
   }
 
   async isHandleAvailable(handle: string): Promise<boolean> {
-    const bender = await this.prisma.bender.findUnique({
-      where: { handle },
+    // Names are unique regardless of letter case: Golden and golden are the same name.
+    const bender = await this.prisma.bender.findFirst({
+      where: { handle: { equals: handle, mode: 'insensitive' } },
       select: { handle: true },
     });
     return bender === null;
@@ -113,6 +114,10 @@ export class BendersService {
     profile_url: string;
     avatar_url: string | null;
   }) {
+    if (!(await this.isHandleAvailable(input.handle))) {
+      throw new ConflictException(`${input.handle} is already taken. Try another name.`);
+    }
+
     const lastInDiscipline = await this.prisma.bender.findFirst({
       where: { discipline: input.discipline },
       orderBy: { rank: 'desc' },

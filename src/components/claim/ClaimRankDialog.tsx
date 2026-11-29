@@ -1,18 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Loader2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAllBenders } from '@/hooks/useBenders';
+import { useHandleAvailable } from '@/hooks/useBenders';
 import { saveClaimIntent } from '@/lib/claim-intent';
-import { RANKS_PER_SPECIALIZATION, getUnclaimedRankSlots } from '@/lib/code-bender-names';
 import { cn } from '@/lib/utils';
+import {
+  HANDLE_SUFFIX,
+  MAX_NAME_LENGTH,
+  composeCodeBenderHandle,
+  validateNamePart,
+} from '@/apps/dash-board/registration-handle';
 
 /** Disciplines the registration form can actually register. */
 const DISCIPLINES = ['Frontend', 'Backend', 'FullStack', 'Security', 'AI', 'DevOps'] as const;
-const FIRST_PAGE = 12;
-const PAGE = 24;
+
+const validDiscipline = (d?: string) => (DISCIPLINES.includes(d as (typeof DISCIPLINES)[number]) ? (d as string) : DISCIPLINES[0]);
 
 interface ClaimRankDialogProps {
   open: boolean;
@@ -24,45 +28,54 @@ interface ClaimRankDialogProps {
 export function ClaimRankDialog({ open, onOpenChange, initialDiscipline }: ClaimRankDialogProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: rows, isLoading, error, refetch } = useAllBenders();
 
-  const [discipline, setDiscipline] = useState<string>(initialDiscipline ?? DISCIPLINES[0]);
-  const [shown, setShown] = useState(FIRST_PAGE);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [discipline, setDiscipline] = useState<string>(validDiscipline(initialDiscipline));
+  const [name, setName] = useState('');
+  const [debounced, setDebounced] = useState('');
 
   useEffect(() => {
-    if (open && initialDiscipline) setDiscipline(initialDiscipline);
+    if (open && initialDiscipline) setDiscipline(validDiscipline(initialDiscipline));
   }, [open, initialDiscipline]);
 
-  const claimed = useMemo(() => new Set((rows ?? []).map((r) => r.handle.toLowerCase())), [rows]);
-  const claimedCount = (d: string) => (rows ?? []).filter((r) => r.discipline === d).length;
-  const slots = useMemo(
-    () => (rows ? getUnclaimedRankSlots(discipline, claimed, RANKS_PER_SPECIALIZATION) : []),
-    [rows, discipline, claimed],
-  );
+  const fullName = composeCodeBenderHandle(name);
+  const problem = name.trim() ? validateNamePart(name) : null;
 
-  const choose = (d: string) => {
-    setDiscipline(d);
-    setShown(FIRST_PAGE);
-    setPicked(null);
-  };
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(!problem && fullName ? fullName : ''), 300);
+    return () => clearTimeout(t);
+  }, [fullName, problem]);
+
+  // The availability check is case-insensitive on the server, so Golden and golden are the same name.
+  const { data: available, isFetching, isError } = useHandleAvailable(debounced);
+  const settled = debounced === fullName && !!fullName && !isFetching;
+  const status: 'idle' | 'invalid' | 'checking' | 'taken' | 'available' | 'unknown' = !name.trim()
+    ? 'idle'
+    : problem
+      ? 'invalid'
+      : !settled
+        ? 'checking'
+        : isError
+          ? 'unknown'
+          : available
+            ? 'available'
+            : 'taken';
 
   const proceed = () => {
-    if (!picked) return;
-    saveClaimIntent({ discipline, rankName: picked });
+    if (status !== 'available') return;
+    saveClaimIntent({ discipline, handle: fullName });
     onOpenChange(false);
     navigate(user ? '/dashboard' : '/login', { state: { from: '/dashboard' } });
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-5 border-white/10 bg-lp-panel text-lp-text">
+      <DialogContent className="max-w-xl gap-5 border-white/10 bg-lp-panel text-lp-text">
         <DialogHeader className="space-y-2 text-left">
           <p className="font-mono text-xs text-lp-cyan">{'// claim-your-rank'}</p>
-          <DialogTitle className="text-2xl font-extrabold tracking-tight">Choose your rank</DialogTitle>
+          <DialogTitle className="text-2xl font-extrabold tracking-tight">Choose your CodeBender name</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-lp-muted">
-            Pick a discipline, then an open rank. Next you sign in with GitHub and finish your profile. Your rank is
-            yours forever.
+            Pick your discipline and type a name. We add {HANDLE_SUFFIX} for you. Every name is unique and yours
+            forever.
           </DialogDescription>
         </DialogHeader>
 
@@ -73,7 +86,7 @@ export function ClaimRankDialog({ open, onOpenChange, initialDiscipline }: Claim
               type="button"
               role="tab"
               aria-selected={d === discipline}
-              onClick={() => choose(d)}
+              onClick={() => setDiscipline(d)}
               className={cn(
                 'rounded-full border px-3 py-1.5 font-mono text-xs transition',
                 d === discipline
@@ -82,81 +95,67 @@ export function ClaimRankDialog({ open, onOpenChange, initialDiscipline }: Claim
               )}
             >
               {d}
-              {rows && (
-                <span className="ml-1.5 text-lp-muted">{RANKS_PER_SPECIALIZATION - claimedCount(d)} open</span>
-              )}
             </button>
           ))}
         </div>
 
-        <div className="min-h-[180px]">
-          {isLoading ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {Array.from({ length: 6 }, (_, i) => (
-                <Skeleton key={i} className="h-11 bg-white/10" />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="space-y-3 py-6 text-center">
-              <p className="text-sm text-lp-muted">Could not load the available ranks.</p>
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className="rounded-md border border-white/10 px-3 py-1.5 font-mono text-xs hover:border-lp-cyan/40"
-              >
-                Retry
-              </button>
-            </div>
-          ) : slots.length === 0 ? (
-            <p className="py-8 text-center text-sm text-lp-muted">Every {discipline} rank is claimed.</p>
-          ) : (
-            <>
-              <div className="grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-                {slots.slice(0, shown).map((s) => (
-                  <button
-                    key={s.rankName}
-                    type="button"
-                    onClick={() => setPicked(s.rankName)}
-                    aria-pressed={picked === s.rankName}
-                    className={cn(
-                      'flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left font-mono text-xs transition',
-                      picked === s.rankName
-                        ? 'border-lp-cyan bg-lp-cyan/10 text-lp-text'
-                        : 'border-dashed border-white/15 text-lp-muted hover:border-lp-cyan/50 hover:text-lp-text',
-                    )}
-                  >
-                    <span className="truncate">{s.rankName}</span>
-                    {picked === s.rankName && <Check className="h-3.5 w-3.5 shrink-0 text-lp-cyan" />}
-                  </button>
-                ))}
-              </div>
-              {shown < slots.length && (
-                <button
-                  type="button"
-                  onClick={() => setShown((n) => n + PAGE)}
-                  className="mt-3 font-mono text-xs text-lp-cyan hover:underline"
-                >
-                  Show more ranks
-                </button>
-              )}
-            </>
-          )}
+        <div className="space-y-2">
+          <label htmlFor="claim-name" className="font-mono text-xs text-lp-muted">
+            Your unique name
+          </label>
+          <input
+            id="claim-name"
+            value={name}
+            onChange={(e) => setName(e.target.value.replace(/\s+/g, ''))}
+            onKeyDown={(e) => e.key === 'Enter' && proceed()}
+            placeholder="golden"
+            maxLength={MAX_NAME_LENGTH + HANDLE_SUFFIX.length}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={status === 'taken' || status === 'invalid'}
+            aria-describedby="claim-status"
+            className={cn(
+              'w-full rounded-md border bg-lp-bg px-3 py-2.5 font-mono text-sm text-lp-text outline-none transition placeholder:text-lp-muted/60 focus:border-lp-cyan/60',
+              status === 'taken' || status === 'invalid'
+                ? 'border-red-500/70'
+                : status === 'available'
+                  ? 'border-emerald-400/60'
+                  : 'border-white/10',
+            )}
+          />
+
+          <div className="rounded-md border border-white/10 bg-lp-bg/60 px-3 py-2.5">
+            <p className="font-mono text-[11px] uppercase tracking-wide text-lp-muted">Your CodeBender name</p>
+            <p className="mt-0.5 break-all font-mono text-lg text-lp-cyan">
+              {fullName || <span className="text-lp-muted/60">{`Golden${HANDLE_SUFFIX}`}</span>}
+            </p>
+          </div>
+
+          <p
+            id="claim-status"
+            role="status"
+            aria-live="polite"
+            className={cn(
+              'flex min-h-5 items-center gap-1.5 font-mono text-xs',
+              status === 'available' && 'text-emerald-400',
+              (status === 'taken' || status === 'invalid') && 'text-red-400',
+              (status === 'checking' || status === 'idle' || status === 'unknown') && 'text-lp-muted',
+            )}
+          >
+            {status === 'checking' && (<><Loader2 className="h-3 w-3 animate-spin" /> Checking…</>)}
+            {status === 'available' && (<><Check className="h-3 w-3" /> {fullName} is available</>)}
+            {status === 'taken' && (<><X className="h-3 w-3" /> {fullName} is already taken. Try another name.</>)}
+            {status === 'invalid' && problem}
+            {status === 'unknown' && 'Could not check this name right now. Try again in a moment.'}
+          </p>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/5 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="min-w-0 truncate font-mono text-xs text-lp-muted">
-            {picked ? (
-              <>
-                Selected: <span className="text-lp-text">{picked}</span>
-              </>
-            ) : (
-              'Select a rank to continue'
-            )}
-          </p>
+        <div className="flex justify-end border-t border-white/5 pt-4">
           <button
             type="button"
             onClick={proceed}
-            disabled={!picked}
+            disabled={status !== 'available'}
             className="inline-flex items-center justify-center gap-2 rounded-md bg-lp-cyan px-5 py-2.5 text-sm font-semibold text-lp-bg transition hover:bg-lp-cyan/85 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {user ? 'Continue' : 'Continue with GitHub'}

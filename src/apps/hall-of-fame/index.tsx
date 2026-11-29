@@ -3,6 +3,7 @@ import { LayoutGrid, Network } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAllBenders } from '@/hooks/useBenders';
 import { cn } from '@/lib/utils';
+import { ClaimRankButton } from '@/components/claim/ClaimRankButton';
 import { GridView } from './GridView';
 import { NetworkView } from './network/NetworkView';
 
@@ -53,6 +54,9 @@ export const HallOfFamePage = () => {
             <p className="text-lp-text">Every profession. Every developer. One connected ecosystem.</p>
             <p>Claim your rank, publish your coding skill, and build a legacy that developers around the world can use.</p>
           </div>
+          <ClaimRankButton className="inline-flex items-center gap-2 rounded-md bg-lp-cyan px-5 py-2.5 text-sm font-semibold text-lp-bg transition hover:bg-lp-cyan/85 hover:shadow-[0_0_28px_rgb(0_217_245/0.35)]">
+            Claim Your Rank
+          </ClaimRankButton>
 
           {(stats?.totalBenders ?? 0) >= MIN_BENDERS_FOR_STATS && (
           <dl className="grid max-w-3xl grid-cols-2 gap-x-8 gap-y-4 pt-2 sm:grid-cols-4">

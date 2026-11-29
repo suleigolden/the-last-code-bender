@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { clearClaimIntent, rankPrefix, readClaimIntent } from '@/lib/claim-intent';
+import { clearClaimIntent, namePart, readClaimIntent } from '@/lib/claim-intent';
 import type { BenderRow } from '@/types/database';
 import {
   REGISTRATION_DISCIPLINE_SUFFIX,
@@ -57,7 +57,7 @@ const registrationSchema = z
     if (!base.length) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Enter your handle (without the ending like FrontendBender)',
+        message: 'Type your unique name',
         path: ['handleBase'],
       });
       return;
@@ -111,7 +111,7 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
       const intent = readClaimIntent();
       const known = intent && DISCIPLINES.includes(intent.discipline as BenderRow['discipline']);
       return known
-        ? { discipline: intent.discipline as BenderRow['discipline'], handleBase: rankPrefix(intent) }
+        ? { discipline: intent.discipline as BenderRow['discipline'], handleBase: namePart(intent) }
         : {};
     })(),
   });
@@ -177,7 +177,7 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
           ? '// checking...'
           : isHandleAvailable
             ? '// available'
-            : '// already taken';
+            : '// already taken, try another name';
 
   const handleStatusTextColor =
     isHandleAvailable ? 'text-green-500' : checkingHandle ? 'text-muted-foreground' : 'text-red-500';
@@ -224,12 +224,12 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
         </div>
 
         <div className="space-y-1.5 min-w-0">
-          <label className="font-mono text-[14px] text-foreground">Handle prefix</label>
+          <label className="font-mono text-[14px] text-foreground">Your unique name</label>
           <p className="font-mono text-[14px] sm:text-[14px] text-foregroundleading-snug">
-            Type only your unique prefix — we add the rank suffix automatically (e.g.{' '}
+            Type your unique name. We add the ending for you (e.g.{' '}
             <span className="text-syntax-keyword tabular-nums">
-              MyHandle
-              <span className="text-foreground/80">{suffix || 'FrontendBender'}</span>
+              Golden
+              <span className="text-foreground/80">{suffix || 'CodeBender'}</span>
             </span>
             {suffix ? '' : ' once you choose a discipline'}).
           </p>
@@ -243,7 +243,7 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
           {discipline && suffix && fullHandle.length > 0 && (
             <div className="rounded-md border border-border bg-muted/20 px-3 py-2 space-y-0.5">
               <p className="font-mono text-[14px] text-foregrounduppercase tracking-wide">
-                Full rank handle
+                Your CodeBender name
               </p>
               <p className="font-mono text-sm text-cyan-400 break-all">{fullHandle}</p>
             </div>
@@ -324,8 +324,8 @@ export function DashboardRegistrationForm({ githubLogin, avatarUrl }: DashboardR
             <ol className="space-y-1 list-decimal list-inside">
               <li>Go to GitHub → New repository</li>
               <li>
-                Name it after your full rank handle (prefix + suffix, e.g.{' '}
-                <code className="break-all">MyHandleFrontendBender</code>)
+                Name it after your full rank handle (e.g.{' '}
+                <code className="break-all">GoldenCodeBender</code>)
               </li>
               <li>Add a <code>README.md</code> with your story</li>
               <li>Add a <code>stack.json</code> with your tech stack</li>

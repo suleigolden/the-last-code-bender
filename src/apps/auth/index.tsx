@@ -52,8 +52,8 @@ export function LoginPage() {
           <CardContent className="space-y-4 pt-4">
             {intent && (
               <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-center">
-                <p className="font-mono text-[12px] text-muted-foreground">// you picked</p>
-                <p className="font-mono text-sm text-cyan-400 break-all">{intent.rankName}</p>
+                <p className="font-mono text-[12px] text-muted-foreground">// your name</p>
+                <p className="font-mono text-sm text-cyan-400 break-all">{intent.handle}</p>
               </div>
             )}
             <Button

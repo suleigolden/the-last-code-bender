@@ -1,9 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { HALL_CARD_CLASS, HALL_CARD_CONTENT_CLASS } from './hall-card-styles';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
-import { saveClaimIntent } from '@/lib/claim-intent';
+import { ClaimRankDialog } from '@/components/claim/ClaimRankDialog';
 
 interface UnclaimedCardProps {
   rankName: string;
@@ -11,15 +10,12 @@ interface UnclaimedCardProps {
 }
 
 export const UnclaimedCard = ({ rankName, discipline }: UnclaimedCardProps) => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
 
-  const handleClaim = () => {
-    saveClaimIntent({ discipline, rankName });
-    navigate(user ? '/dashboard' : '/login', { state: { from: '/dashboard' } });
-  };
+  const handleClaim = () => setOpen(true);
 
   return (
+    <>
     <Card
       className={cn(
         HALL_CARD_CLASS,
@@ -50,5 +46,7 @@ export const UnclaimedCard = ({ rankName, discipline }: UnclaimedCardProps) => {
         </p>
       </CardContent>
     </Card>
+    <ClaimRankDialog open={open} onOpenChange={setOpen} initialDiscipline={discipline} />
+    </>
   );
 };

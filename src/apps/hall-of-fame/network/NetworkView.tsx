@@ -5,8 +5,7 @@ import { Maximize, Minimize, RotateCcw, ScanSearch, ZoomIn, ZoomOut } from 'luci
 import type { BenderRow } from '@/types/database';
 import { buildSkillInstallCommand } from '@/lib/skill-install';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
-import { saveClaimIntent } from '@/lib/claim-intent';
+import { ClaimRankDialog } from '@/components/claim/ClaimRankDialog';
 import { NodeActionsContext, type NodeActions } from './actions';
 import { NetworkNode } from './nodes';
 import { NetworkToolbar } from './NetworkToolbar';
@@ -40,7 +39,6 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: NetworkViewProps) {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -57,6 +55,7 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
   const [focusId, setFocusId] = useState<string | null>(null);
   const [revealing, setRevealing] = useState<ReadonlySet<string>>(new Set());
   const [fullscreen, setFullscreen] = useState(false);
+  const [claimDiscipline, setClaimDiscipline] = useState<string | null>(null);
   const [previewPos, setPreviewPos] = useState<React.CSSProperties | null>(null);
 
   const hoverTimer = useRef<number>();
@@ -243,9 +242,9 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
       toggleProfession,
       showMore,
       resetToRoot,
-      claim: (discipline, rankName) => {
-        saveClaimIntent({ discipline, rankName });
-        navigate(user ? '/dashboard' : '/login', { state: { from: '/dashboard' } });
+      claim: (discipline) => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        setClaimDiscipline(discipline);
       },
       openProfile: (row) => navigate(`/benders/${row.discipline.toLowerCase()}/${row.handle}`),
       copyInstall,
@@ -253,7 +252,7 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
       founderXp,
       coarse,
     }),
-    [hover, toggleProfession, showMore, resetToRoot, navigate, user, copyInstall, expanded, founderXp, coarse],
+    [hover, toggleProfession, showMore, resetToRoot, navigate, copyInstall, expanded, founderXp, coarse],
   );
 
   // Expanding should bring the branch into view.
@@ -381,6 +380,11 @@ export function NetworkView({ rows, isLoading, error, onRetry, founderXp }: Netw
         </p>
       </div>
     </div>
+      <ClaimRankDialog
+        open={claimDiscipline !== null}
+        onOpenChange={(o) => !o && setClaimDiscipline(null)}
+        initialDiscipline={claimDiscipline ?? undefined}
+      />
     </NodeActionsContext.Provider>
   );
 }
