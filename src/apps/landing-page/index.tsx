@@ -1,9 +1,7 @@
 import { ClaimRank } from './sections/ClaimRank';
 import { FinalCta } from './sections/FinalCta';
-import { HallOfFameSection } from './sections/HallOfFameSection';
 import { Hero } from './sections/Hero';
 import { InstallTerminal } from './sections/InstallTerminal';
-import { RecruitSection } from './sections/RecruitSection';
 import { SkillPipeline } from './sections/SkillPipeline';
 
 export function HomePage() {
@@ -13,8 +11,6 @@ export function HomePage() {
       <ClaimRank />
       <SkillPipeline />
       <InstallTerminal />
-      <HallOfFameSection />
-      <RecruitSection />
       <FinalCta />
     </div>
   );
