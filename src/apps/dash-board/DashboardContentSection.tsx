@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, Github, Lock, PenLine, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpdateOpenToWork, useUpdateSkillLive, useGitHubDataCache } from '@/hooks/useBenders';
+import { InstallStatsCard } from '@/components/skill/InstallStatsCard';
 import { XPTimeline } from '@/components/rank/XPTimeline';
 import { XPProgress } from '@/components/rank/XPProgress';
 import { RankBadge } from '@/components/rank/RankBadge';
@@ -437,6 +438,7 @@ export function DashboardContentSection({
         <>
           <p className="font-mono text-sm text-syntax-comment">// your claimed rank</p>
           <ProfileCard bender={existingBender} githubLogin={githubLogin} avatarUrl={avatarUrl} />
+          <InstallStatsCard handle={existingBender.handle} />
           <DashboardShowcaseSection bender={existingBender} />
         </>
       ) : (

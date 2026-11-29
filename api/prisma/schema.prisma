@@ -53,9 +53,30 @@ model Bender {
   xp_events XpEvent[]
   workspace BenderProfileWorkspace?
   snapshots BenderProfileSnapshot[]
+  installs  InstallEvent[]
 
   @@unique([discipline, rank])
   @@map("benders")
+}
+
+/// One row per (client, skill) install, deduped to one per 24h. Powers per-CodeBender install stats.
+model InstallEvent {
+  id          String   @id @default(uuid())
+  bender_id   String
+  handle      String
+  /// 'profile' for the CodeBender persona skill, otherwise the repo skill's install directory
+  skill       String
+  /// 'profile' | 'repo'
+  source      String
+  /// Salted hash of IP + user agent. Never the raw IP.
+  client_hash String
+  created_at  DateTime @default(now())
+
+  bender Bender @relation(fields: [bender_id], references: [id], onDelete: Cascade)
+
+  @@index([bender_id, created_at])
+  @@index([bender_id, skill, client_hash, created_at])
+  @@map("install_events")
 }
 
 model XpEvent {

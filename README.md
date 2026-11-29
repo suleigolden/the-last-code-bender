@@ -111,6 +111,7 @@ Notes:
 - Existing skill folders are skipped. Set `FORCE=1` to overwrite.
 - Set `YES=1` to install everything without prompts, e.g. `curl -fsSL "…/install.sh" | YES=1 bash`.
 - Set `CLAUDE_SKILLS_DIR` to install somewhere other than `~/.claude/skills`.
+- Install counts: the installer sends an anonymous ping listing the repo skills it installed, so developers can see usage on their dashboard (**// installs**). Only a salted hash of IP + user agent is stored, never the IP, and each person counts once per skill per 24 hours. Set `NO_TELEMETRY=1` to opt out. Downloading a profile skill is always counted.
 - Restart Claude Code afterwards so the new skills load.
 - Developers who have not published a profile skill still work: only their repo skills are offered.
 - Limits per developer: 60 repos, 150 skills, 40 files / 5 MB per skill. Results are cached for an hour.

@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AwardXpService } from '../common/award-xp.service';
 import { chatCompletion } from '../common/github-models';
+import { InstallsService } from './installs.service';
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -10,6 +11,7 @@ export class SkillsService {
   constructor(
     private prisma: PrismaService,
     private awardXpService: AwardXpService,
+    private installs: InstallsService,
   ) {}
 
   async generateSkill(input: {
@@ -311,17 +313,27 @@ Or exactly one sentence starting with the failed check name in caps.`;
     return this.prisma.bender.update({ where: { handle }, data: { skill_live } });
   }
 
-  async getSkillContent(handle: string): Promise<string | null> {
+  async getSkillContent(handle: string, clientHash?: string): Promise<string | null> {
     const bender = await this.prisma.bender.findUnique({
       where: { handle },
-      select: { cached_skill: true, skill_live: true },
+      select: { id: true, cached_skill: true, skill_live: true },
     });
     if (!bender?.cached_skill || !bender.skill_live) return null;
 
-    await this.prisma.bender.update({
-      where: { handle },
-      data: { skill_downloads: { increment: 1 } },
-    });
+    // Count one download per client per 24h. If the install_events table is not migrated yet,
+    // fall back to the plain counter so downloads keep working.
+    let counted = true;
+    try {
+      if (clientHash) counted = await this.installs.record(bender.id, handle, 'profile', 'profile', clientHash);
+    } catch {
+      counted = true;
+    }
+    if (counted) {
+      await this.prisma.bender.update({
+        where: { handle },
+        data: { skill_downloads: { increment: 1 } },
+      });
+    }
 
     const identityMatch = bender.cached_skill.match(/## Identity\n+([\s\S]+?)(?=\n## |$)/);
     const description =

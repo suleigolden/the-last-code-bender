@@ -260,11 +260,12 @@ export class SkillBundleService {
       '}',
       'fetch() { curl -fsSL --create-dirs -o "$4" "https://raw.githubusercontent.com/$1/$2/$3"; }',
       'echo',
+      'echo "Anonymous install counts are sent to TheLastCodeBender so developers can see usage. Set NO_TELEMETRY=1 to disable."',
       'if [ "${YES:-}" != "1" ]; then',
       '  ask "Do you want to install $HANDLE? [Y/N] "',
       '  case "$REPLY" in y|Y|yes|YES) ;; *) echo "Cancelled."; exit 1 ;; esac',
       'fi',
-      'installed=0; skipped=0',
+      'installed=0; skipped=0; reported=()',
       '',
     ];
 
@@ -307,7 +308,7 @@ export class SkillBundleService {
         for (const f of s.files) {
           L.push(`      fetch ${q(s.repo)} ${s.ref} ${q(base + f.path)} "$DEST/${s.dir}/${f.path}"`);
         }
-        L.push(`      echo ${q(`installed ${s.dir}`)}; installed=$((installed+1)) ;;`);
+        L.push(`      echo ${q(`installed ${s.dir}`)}; installed=$((installed+1)); reported+=(${q(s.dir)}) ;;`);
       });
       L.push('  esac', '}', '');
       L.push(
@@ -341,6 +342,12 @@ export class SkillBundleService {
       );
     }
 
+    L.push(
+      'if [ "${NO_TELEMETRY:-}" != "1" ] && [ "${#reported[@]}" -gt 0 ]; then',
+      '  json=""; for n in "${reported[@]}"; do json="$json\\"$n\\","; done',
+      `  curl -fsS -m 5 -X POST -H "Content-Type: application/json" -d "{\\"skills\\":[\${json%,}]}" ${q(`${opts.apiBase}/api/skills/${bundle.handle}/installed`)} >/dev/null 2>&1 || true`,
+      'fi',
+    );
     L.push('echo', 'echo "Done: $installed installed, $skipped skipped. Restart Claude Code to load them."');
     return L.join('\n') + '\n';
   }

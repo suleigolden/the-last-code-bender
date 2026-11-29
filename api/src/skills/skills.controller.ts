@@ -2,6 +2,8 @@ import { Body, Controller, Get, NotFoundException, Param, Patch, Post, Query, Re
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SkillsService } from './skills.service';
 import { SkillBundleService } from './skill-bundle.service';
+import { InstallsService } from './installs.service';
+import { clientHash } from '../common/client-hash';
 import type { Request, Response } from 'express';
 
 @Controller('skills')
@@ -9,6 +11,7 @@ export class SkillsController {
   constructor(
     private skillsService: SkillsService,
     private bundleService: SkillBundleService,
+    private installsService: InstallsService,
   ) {}
 
   @Post('generate')
@@ -70,9 +73,25 @@ export class SkillsController {
     res.send(this.bundleService.renderScript(bundle, { apiBase, personaLive, repoFilter: repo }));
   }
 
+  /** Called by install.sh after it installed repo skills (opt out with NO_TELEMETRY=1). */
+  @Post(':handle/installed')
+  recordInstalled(
+    @Param('handle') handle: string,
+    @Body() body: { skills?: unknown },
+    @Req() req: Request,
+  ) {
+    return this.installsService.recordRepoInstalls(handle, body?.skills, clientHash(req));
+  }
+
+  @Get(':handle/install-stats')
+  @UseGuards(JwtAuthGuard)
+  installStats(@Param('handle') handle: string, @Req() req: Request & { user: { github_login: string } }) {
+    return this.installsService.getStats(handle, req.user.github_login);
+  }
+
   @Get(':handle')
-  async downloadSkill(@Param('handle') handle: string, @Res() res: Response) {
-    const content = await this.skillsService.getSkillContent(handle);
+  async downloadSkill(@Param('handle') handle: string, @Req() req: Request, @Res() res: Response) {
+    const content = await this.skillsService.getSkillContent(handle, clientHash(req));
     if (!content) throw new NotFoundException('Skill not found or not live');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="SKILL.md"`);
