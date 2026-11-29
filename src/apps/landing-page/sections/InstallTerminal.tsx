@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Package, RotateCcw } from 'lucide-react';
 import { buildSkillInstallCommand } from '@/lib/skill-install';
 import { cn } from '@/lib/utils';
+import { BenderPicker } from '../components/BenderPicker';
 import { Reveal } from '../components/Reveal';
 import { SectionHeading } from '../components/SectionHeading';
 import { useLandingStats } from '../hooks';
@@ -27,11 +28,6 @@ function buildLines(handle: string): Line[] {
 
 export function InstallTerminal() {
   const { benders } = useLandingStats();
-  const handles = useMemo(() => {
-    const live = (benders ?? []).filter((b) => b.skill_live).map((b) => b.handle);
-    return Array.from(new Set([DEFAULT_HANDLE, ...live])).slice(0, 4);
-  }, [benders]);
-
   const [handle, setHandle] = useState(DEFAULT_HANDLE);
   const [chars, setChars] = useState(0);
   const [started, setStarted] = useState(false);
@@ -104,22 +100,9 @@ export function InstallTerminal() {
             title="Install a developer's coding skill"
             description="One command installs a developer into Claude Code. Call their handle and Claude codes the way they do."
           />
-          <div className="mt-6 flex flex-wrap gap-2">
-            {handles.map((h) => (
-              <button
-                key={h}
-                type="button"
-                onClick={() => setHandle(h)}
-                className={cn(
-                  'rounded-full border px-3 py-1 font-mono text-xs transition',
-                  h === handle
-                    ? 'border-lp-cyan/60 bg-lp-cyan/10 text-lp-cyan'
-                    : 'border-white/10 text-lp-muted hover:border-white/25 hover:text-lp-text',
-                )}
-              >
-                {h}
-              </button>
-            ))}
+          <div className="mt-6 space-y-2">
+            <p className="font-mono text-xs text-lp-muted">Pick the CodeBender you want to install</p>
+            <BenderPicker benders={benders ?? []} value={handle} onChange={setHandle} />
           </div>
           <p className="mt-6 flex max-w-md items-start gap-2.5 text-sm leading-relaxed text-lp-muted">
             <Package className="mt-0.5 h-4 w-4 shrink-0 text-lp-cyan" />
